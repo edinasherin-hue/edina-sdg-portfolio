@@ -2,21 +2,23 @@
 AquaGrow — Experiment 3: Rainfall Probability & Reserve Strategy
 ====================================================================
 
-Question: Given a rain signal that's correct with probability p (the
-environment's true daily rain probability), what reserve fraction
-performs best?
+Question: given a rain signal that is right with probability p, what reserve
+fraction performs best?
 
-IMPORTANT — honesty about the model: this does NOT simulate a real
-weather forecasting system. It models an environment where rain occurs
-on ~p of days, and the system's rain-signal is calibrated to that same
-p (i.e., a "perfectly calibrated" simulated signal for testing purposes
-only). This tests how RESERVE STRATEGY should respond to different
-levels of rain frequency/uncertainty in the environment, not real
-forecast skill.
+Honesty about the signal: the signal is an independent draw at the same
+probability as the rain itself. It is not a forecast — it carries no
+information about tomorrow, and its predictive skill is zero. This experiment
+therefore tests how a reserve rule behaves when the signal is worthless, which
+is a lower bound on what rain-awareness can do, not a test of forecast skill.
 
-Tests rain probability tiers (20%, 50%, 80%) x reserve fractions
-(0%, 10%, 20%, 30%, 40%, 50%) at a fixed moderate-scarcity tank capacity,
-to find which reserve setting performs best under each rain regime.
+Honesty about the rain regimes: the three probabilities below are hypothetical
+daily rain-day frequencies. Only 0.20 matches Madurai's observed frequency
+(74 rainy days a year, Dharani et al. 2023); 0.50 and 0.80 are wetter regimes
+used to see whether the answer changes with rain frequency.
+
+Depth on a rainy day comes from rainfall.py (exponential, 12.5 mm mean), so the
+implied annual totals are about 912 mm at p=0.20, 2,283 mm at p=0.50 and
+3,652 mm at p=0.80.
 """
 
 import random
@@ -24,7 +26,8 @@ import statistics
 import csv
 from typing import List
 
-from allocation_algorithm import Zone, smart_allocate, evaluate
+from allocation_algorithm import MOISTURE_GAIN_PER_LITRE, Zone, smart_allocate, evaluate
+from rainfall import generate_rainfall_litres
 
 SIMULATION_DAYS = 30
 N_SCENARIOS = 40
@@ -32,9 +35,6 @@ TEST_TANK_CAPACITY = 40  # moderate scarcity, matches Experiment 2
 
 RAIN_PROBABILITIES = [0.20, 0.50, 0.80]
 RESERVE_FRACTIONS = [0.0, 0.10, 0.20, 0.30, 0.40, 0.50]
-
-CATCHMENT_AREA_M2 = 12.0
-RUNOFF_COEFFICIENT = 0.80
 
 
 def fresh_zones() -> List[Zone]:
@@ -48,20 +48,12 @@ def fresh_zones() -> List[Zone]:
     ]
 
 
-def generate_rainfall_litres(rng: random.Random, rain_probability: float):
-    rains_today = rng.random() < rain_probability
-    if not rains_today:
-        return 0.0
-    rainfall_depth_mm = rng.uniform(5, 40)
-    return round(rainfall_depth_mm * CATCHMENT_AREA_M2 * RUNOFF_COEFFICIENT, 1)
-
-
 def dry_out_zones(zones, evaporation_rate=4.0):
     for z in zones:
         z.soil_moisture_pct = max(5.0, z.soil_moisture_pct - evaporation_rate)
 
 
-def apply_irrigation(zones, decisions, moisture_gain_per_litre=0.8):
+def apply_irrigation(zones, decisions, moisture_gain_per_litre=MOISTURE_GAIN_PER_LITRE):
     decision_map = {d.zone: d.litres_allocated for d in decisions}
     for z in zones:
         litres = decision_map.get(z.name, 0.0)
@@ -76,7 +68,7 @@ def run_one_scenario(rain_probability, reserve_fraction, seed):
 
     for day in range(1, SIMULATION_DAYS + 1):
         harvestable = generate_rainfall_litres(rng, rain_probability)
-        # Rain signal calibrated to the same probability (see module docstring)
+        # Independent draw at the same probability: no predictive skill (see docstring)
         rain_signal_next_day = rng.random() < rain_probability
         tank = min(TEST_TANK_CAPACITY, tank + harvestable)
         dry_out_zones(zones)
@@ -109,6 +101,7 @@ def run_forecast_uncertainty_experiment():
                 "rain_probability": rain_prob,
                 "reserve_fraction": reserve,
                 "mean_satisfaction_pct": round(statistics.mean(satisfactions), 1),
+                "std_satisfaction_pct": round(statistics.stdev(satisfactions), 1),
                 "mean_unmet_demand_litres": round(statistics.mean(unmets), 1),
             })
     return results

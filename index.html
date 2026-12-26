@@ -56,6 +56,22 @@ footer{text-align:center;padding:24px;color:#666;font-size:13px}
 </div>
 
 <div class="card">
+<h2>What Changed in This Version (26 December 2026)</h2>
+<p>Three defects were found in the code and every experiment was rerun. The earlier result files are kept in <code>old-results/</code>.</p>
+<ul>
+<li><strong>Water requirement had a units error.</strong> The requirement divided the moisture deficit by the zone's target moisture instead of converting points of moisture into litres. The simulator applies 0.8 points per litre, so one point costs 1.25 L. The old formula under-requested water by 1.25x for Zone A, 1.7x for Zone B and 3.1x for Zone C.</li>
+<li><strong>Experiment 2 was not paired.</strong> Fair-share and AquaGrow ran on different random seeds, so their difference could have been weather noise. Every arm now runs on the same 40 weather streams.</li>
+<li><strong>The rainfall model was not Madurai's rainfall.</strong> It implied 2,874 mm a year against Madurai's real 925.5 mm. Rainfall now comes from <code>rainfall.py</code>, calibrated to the published Madurai record below.</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>Rainfall Model</h2>
+<p>Rainfall is generated from a real climate record rather than an invented one: Dharani et al. (2023), <em>Crop Planning using Rainfall Variability and Probability Analysis for Madurai District of Tamil Nadu</em>, Indian Journal of Agricultural Research 57(6): 740–747.</p>
+<p>From 40 years of Madurai district records: <strong>925.5 mm</strong> mean annual rainfall over <strong>74 rainy days</strong>. That gives a rain-day probability of 0.2027 per day and a mean depth of 12.5 mm on a rainy day, drawn from an exponential distribution. Catchment is 12 m² at 0.80 runoff, so the average harvest is about 8,885 litres a year.</p>
+</div>
+
+<div class="card">
 <h2>Three Strategies Compared</h2>
 <ul>
 <li><strong>Baseline</strong> — fixed-threshold, fixed dose, first-come-first-served</li>
@@ -66,14 +82,14 @@ footer{text-align:center;padding:24px;color:#666;font-size:13px}
 
 <div class="card">
 <h2>Experiment 1 — Scarcity Curve</h2>
-<p><strong>Question:</strong> How does demand satisfaction change as tank capacity increases, for each strategy? Tested 10L–150L, 40 independent 30-day scenarios per capacity per strategy.</p>
+<p><strong>Question:</strong> How does demand satisfaction change as tank capacity increases, for each strategy? Tested 10L–150L, 40 independent 30-day scenarios per capacity per strategy, with every strategy run on the same 40 weather streams. Rainfall is calibrated to Madurai district: 925.5 mm a year over 74 rainy days.</p>
 <div class="chart-container">
   <canvas id="scarcityChart" role="img" aria-label="Line chart showing Mean Demand Satisfaction (%) versus Tank Capacity (Litres) across Baseline, Fair-share, and AquaGrow strategies">
-    <p>Fallback: Mean Demand Satisfaction increases with Tank Capacity. Fair-share and AquaGrow closely match, reaching ~98.8% at 150L, while Baseline plateaus near ~22%.</p>
+    <p>Fallback: Mean Demand Satisfaction increases with Tank Capacity. Fair-share and AquaGrow closely match, reaching ~86% at 150L, while Baseline plateaus near ~17%.</p>
   </canvas>
 </div>
 <div class="highlight">
-Fair-share and AquaGrow track each other closely across the <em>entire</em> range, both dramatically outperforming Baseline at every capacity. Baseline never exceeds ~22% satisfaction even with abundant water, because it only ever serves whichever zone is checked first and ignores the rest.
+Fair-share and AquaGrow track each other closely across the <em>entire</em> range, both far ahead of Baseline at every capacity. Baseline never gets above ~17% satisfaction even with abundant water, because it only ever serves whichever zone happens to fall below its fixed threshold and ignores what the other zones need. AquaGrow is never higher than Fair-share at any tank size; the largest gap is 0.4 points at 40 L, well inside the spread of the 40 scenarios.
 </div>
 </div>
 
@@ -92,23 +108,23 @@ Fair-share and AquaGrow track each other closely across the <em>entire</em> rang
   </tr>
 </thead>
 <tbody>
-  <tr><td>Fair-share (no priority)</td><td class="num-col">—</td><td class="num-col">47.8</td><td class="num-col">45.7</td><td class="num-col">40.4</td></tr>
-  <tr><td>AquaGrow P1 (original)</td><td class="num-col">0.8 / 1.0 / 1.5</td><td class="num-col">51.0</td><td class="num-col">49.1</td><td class="num-col">45.0</td></tr>
-  <tr><td>AquaGrow P2</td><td class="num-col">0.5 / 1.0 / 2.0</td><td class="num-col">51.6</td><td class="num-col">48.9</td><td class="num-col">51.1</td></tr>
-  <tr><td>AquaGrow P3</td><td class="num-col">0.5 / 1.0 / 3.0</td><td class="num-col">51.7</td><td class="num-col">48.0</td><td class="num-col">54.5</td></tr>
-  <tr><td>AquaGrow P4</td><td class="num-col">0.2 / 1.0 / 4.0</td><td class="num-col">52.2</td><td class="num-col">43.7</td><td class="num-col">57.7</td></tr>
+  <tr><td>Fair-share (no priority)</td><td class="num-col">—</td><td class="num-col">13.8</td><td class="num-col">12.8</td><td class="num-col">8.5</td></tr>
+  <tr><td>AquaGrow P1 (original)</td><td class="num-col">0.8 / 1.0 / 1.5</td><td class="num-col">13.7</td><td class="num-col">11.7</td><td class="num-col">10.9</td></tr>
+  <tr><td>AquaGrow P2</td><td class="num-col">0.5 / 1.0 / 2.0</td><td class="num-col">14.1</td><td class="num-col">10.7</td><td class="num-col">14.1</td></tr>
+  <tr><td>AquaGrow P3</td><td class="num-col">0.5 / 1.0 / 3.0</td><td class="num-col">14.3</td><td class="num-col">10.2</td><td class="num-col">16.7</td></tr>
+  <tr><td>AquaGrow P4</td><td class="num-col">0.2 / 1.0 / 4.0</td><td class="num-col">14.8</td><td class="num-col">8.1</td><td class="num-col">19.7</td></tr>
 </tbody>
 </table>
 </div>
 <div class="highlight">
-With the original mild weights, AquaGrow showed limited advantage over Fair-share for Zone A (45.0% vs 40.4%). But with a wider, deliberately more aggressive weight spread (P4), a clear trade-off emerges: Zone A's satisfaction climbs from 40.4% to 57.7%, while overall fairness drops from 49.1% to 43.7%. This confirms the earlier modest result wasn't a flaw in the algorithm — the original weights just weren't strong enough to produce a pronounced redistribution.
+With the original mild weights, AquaGrow's advantage over Fair-share for Zone A is small (10.9% vs 8.5%). With a wider, deliberately more aggressive weight spread (P4), a clear trade-off emerges: Zone A's satisfaction climbs from 8.5% to 19.7%, while the least-satisfied zone drops from 12.8% to 8.1%. Overall satisfaction barely moves (13.8% to 14.8%). The original weights just weren't strong enough to move the prioritized zone much.
 </div>
 </div>
 
 <div class="card">
 <h2>Experiment 3 — Rainfall Probability & Reserve Strategy</h2>
-<p><strong>Question:</strong> Given a simulated rain signal calibrated to a known daily rain probability, what reserve fraction performs best?</p>
-<p style="font-size:13px;color:#6b7280"><em>Honesty note: this models an environment with a fixed daily rain probability and a signal calibrated to that same probability — it is not a real weather forecasting system. It tests reserve strategy, not forecast skill.</em></p>
+<p><strong>Question:</strong> Given a simulated rain signal, what reserve fraction performs best?</p>
+<p style="font-size:13px;color:#6b7280"><em>Honesty note: the signal is an independent draw at the same probability as the rain itself, so it carries no information about tomorrow and its predictive skill is zero. This tests how a reserve rule behaves when the signal is worthless, not a real weather forecasting system. 0.20 is Madurai's observed rain-day frequency; 0.50 and 0.80 are hypothetical wetter regimes.</em></p>
 <div class="table-wrap">
 <table>
 <thead>
@@ -119,15 +135,15 @@ With the original mild weights, AquaGrow showed limited advantage over Fair-shar
   </tr>
 </thead>
 <tbody>
-  <tr><td>20%</td><td class="num-col">0%</td><td class="num-col">26.2%</td></tr>
-  <tr><td>50%</td><td class="num-col">0%</td><td class="num-col">77.5%</td></tr>
-  <tr><td>80%</td><td class="num-col">0%</td><td class="num-col">97.5%</td></tr>
+  <tr><td>20% (Madurai)</td><td class="num-col">0%</td><td class="num-col">17.1%</td></tr>
+  <tr><td>50%</td><td class="num-col">0%</td><td class="num-col">60.6%</td></tr>
+  <tr><td>80%</td><td class="num-col">0%</td><td class="num-col">94.6%</td></tr>
 </tbody>
 </table>
 </div>
 <p style="font-size:12.5px;color:#6b7280">"Best reserve" is defined here as the reserve fraction producing the highest mean demand satisfaction in this experiment.</p>
 <div class="finding-flaw">
-<strong>The most important discovery in this project:</strong> reserving water never helps, at any rain probability tested. Satisfaction monotonically decreases as reserve fraction increases, in every scenario. Rainfall that arrives tomorrow adds to the tank regardless of whether water was reserved today — reserving doesn't protect anything, it only withholds water from zones that need it right now. This reveals a genuine conceptual flaw in the reserve mechanism as originally designed, not a tuning problem.
+<strong>The most important discovery in this project:</strong> reserving water never helps, at any rain probability tested. Satisfaction monotonically decreases as reserve fraction increases, in every case (at 50% rain probability: 60.6% with no reserve, down to 49.4% with half the water held back). The reason: a rain day delivers about 120 L on average into a 40 L tank, so the tank is back at capacity after every rain day. Water held back today protects against nothing; it only withholds water from zones that need it now. That is a parameter effect tied to a 40 L tank, so the honest claim is "a reserve never helps when the tank refills on every rain day", not "reserves are always wrong".
 </div>
 </div>
 
@@ -146,13 +162,16 @@ With the original mild weights, AquaGrow showed limited advantage over Fair-shar
 <ul>
 <li>Redesign the rain-reserve mechanism so it actually provides a benefit (e.g. conditioning on anticipated demand spikes, not simply "rain might come")</li>
 <li>Extend the priority sensitivity test across multiple tank capacities</li>
-<li>Add real historical rainfall data for a specific location instead of a probability-based synthetic model</li>
+<li>Give the reserve experiment a signal with real predictive skill, instead of an independent coin flip</li>
+<li>Sweep tank size against rain-event size, to find where the reserve conclusion stops holding</li>
+<li>Replace the exponential daily-depth model with the actual daily rainfall series for Madurai</li>
 </ul>
 </div>
 
 <div class="card">
 <h2>Try It Yourself</h2>
 <pre><code># Run with python or python3 depending on your OS
+python rainfall.py
 python experiment_1_scarcity_curve.py
 python experiment_2_priority_sensitivity.py
 python experiment_3_rainfall_probability_reserve.py</code></pre>
@@ -188,7 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
       datasets: [
         {
           label: 'Baseline',
-          data: [4.2, 9.1, 14.2, 18.4, 18.9, 19.7, 21.2, 21.4, 21.8, 21.7],
+          data: [1.9, 3.8, 5.9, 7.7, 8.4, 10.5, 12.1, 13.8, 15.5, 17.4],
           borderColor: '#dc2626',
           backgroundColor: '#dc2626',
           tension: 0.2,
@@ -196,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         {
           label: 'Fair-share',
-          data: [5.8, 14.0, 32.5, 53.0, 66.2, 80.7, 85.2, 96.0, 98.7, 98.8],
+          data: [2.7, 5.4, 9.1, 18.0, 22.1, 32.5, 43.0, 60.9, 73.1, 85.8],
           borderColor: '#0f766e',
           backgroundColor: '#0f766e',
           tension: 0.2,
@@ -204,7 +223,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         {
           label: 'AquaGrow',
-          data: [5.7, 13.2, 30.9, 50.8, 65.0, 80.2, 84.9, 95.9, 98.7, 98.8],
+          data: [2.7, 5.3, 9.1, 17.6, 21.9, 32.3, 42.6, 60.6, 72.5, 85.7],
           borderColor: '#f59e0b',
           backgroundColor: '#f59e0b',
           tension: 0.2,

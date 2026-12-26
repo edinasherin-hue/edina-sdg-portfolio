@@ -12,24 +12,29 @@ allocation strategy has room to matter (per the scarcity curve).
 IMPORTANT: we are NOT tuning weights until AquaGrow "wins" — we're testing
 a pre-defined range of weight configurations and reporting what happens
 at each, including if none of them show a benefit.
+
+Seeding: every arm (fair-share and all four AquaGrow configurations) runs on
+the same 40 weather streams, so the comparison is paired. The previous version
+gave fair-share seeds 2000+i and AquaGrow seeds 3000+i, which made the
+fair-share comparison unpaired.
+
+Rainfall comes from rainfall.py, calibrated to Madurai district.
 """
 
 import random
 import statistics
 import csv
 from typing import List
-from dataclasses import replace
 
 from allocation_algorithm import (
-    Zone, fair_share_allocate, smart_allocate, evaluate
+    MOISTURE_GAIN_PER_LITRE, Zone, fair_share_allocate, smart_allocate, evaluate
 )
+from rainfall import generate_rainfall_litres, ANNUAL_RAINFALL_MM, RAIN_DAYS_PER_YEAR
 
 SIMULATION_DAYS = 30
 N_SCENARIOS = 40
 TEST_TANK_CAPACITY = 40  # moderate scarcity — steep part of the scarcity curve
-
-CATCHMENT_AREA_M2 = 12.0
-RUNOFF_COEFFICIENT = 0.80
+SEED_BASE = 2000         # shared by every arm, so all comparisons are paired
 
 # Pre-defined weight configurations (Zone A, Zone B, Zone C) — decided BEFORE
 # running the experiment, not tuned afterward to force a particular result.
@@ -52,20 +57,12 @@ def make_zones(weight_c, weight_b, weight_a) -> List[Zone]:
     ]
 
 
-def generate_rainfall_litres(rng: random.Random):
-    rains_today = rng.random() < 0.35
-    if not rains_today:
-        return 0.0
-    rainfall_depth_mm = rng.uniform(5, 40)
-    return round(rainfall_depth_mm * CATCHMENT_AREA_M2 * RUNOFF_COEFFICIENT, 1)
-
-
 def dry_out_zones(zones, evaporation_rate=4.0):
     for z in zones:
         z.soil_moisture_pct = max(5.0, z.soil_moisture_pct - evaporation_rate)
 
 
-def apply_irrigation(zones, decisions, moisture_gain_per_litre=0.8):
+def apply_irrigation(zones, decisions, moisture_gain_per_litre=MOISTURE_GAIN_PER_LITRE):
     decision_map = {d.zone: d.litres_allocated for d in decisions}
     for z in zones:
         litres = decision_map.get(z.name, 0.0)
@@ -110,45 +107,52 @@ def run_one_scenario(zones_factory, is_aquagrow, seed):
     return avg_satisfaction, avg_fairness, zone_a_sat
 
 
+def summarise(rows):
+    satisfactions = [r[0] for r in rows]
+    fairnesses = [r[1] for r in rows]
+    zone_as = [r[2] for r in rows]
+    return {
+        "mean_satisfaction_pct": round(statistics.mean(satisfactions), 1),
+        "std_satisfaction_pct": round(statistics.stdev(satisfactions), 1),
+        "mean_fairness_pct": round(statistics.mean(fairnesses), 1),
+        "std_fairness_pct": round(statistics.stdev(fairnesses), 1),
+        "mean_zone_A_satisfaction_pct": round(statistics.mean(zone_as), 1),
+        "std_zone_A_satisfaction_pct": round(statistics.stdev(zone_as), 1),
+    }
+
+
 def run_priority_sensitivity():
     results = []
 
     # Fair-share baseline (weight-independent, run once for comparison)
-    fs_satisfactions, fs_fairness, fs_zone_a = [], [], []
-    for i in range(N_SCENARIOS):
-        s, f, za = run_one_scenario(lambda: make_zones(0.8, 1.0, 1.5), is_aquagrow=False, seed=2000 + i)
-        fs_satisfactions.append(s)
-        fs_fairness.append(f)
-        fs_zone_a.append(za)
+    fs_rows = [
+        run_one_scenario(lambda: make_zones(0.8, 1.0, 1.5), is_aquagrow=False, seed=SEED_BASE + i)
+        for i in range(N_SCENARIOS)
+    ]
     results.append({
         "config": "Fair-share (no priority)",
         "zone_C_weight": "—", "zone_B_weight": "—", "zone_A_weight": "—",
-        "mean_satisfaction_pct": round(statistics.mean(fs_satisfactions), 1),
-        "mean_fairness_pct": round(statistics.mean(fs_fairness), 1),
-        "mean_zone_A_satisfaction_pct": round(statistics.mean(fs_zone_a), 1),
+        **summarise(fs_rows),
     })
 
-    # AquaGrow across each weight configuration
+    # AquaGrow across each weight configuration, on the same weather streams
     for config_name, (wc, wb, wa) in WEIGHT_CONFIGS.items():
-        satisfactions, fairnesses, zone_as = [], [], []
-        for i in range(N_SCENARIOS):
-            s, f, za = run_one_scenario(lambda: make_zones(wc, wb, wa), is_aquagrow=True, seed=3000 + i)
-            satisfactions.append(s)
-            fairnesses.append(f)
-            zone_as.append(za)
+        rows = [
+            run_one_scenario(lambda: make_zones(wc, wb, wa), is_aquagrow=True, seed=SEED_BASE + i)
+            for i in range(N_SCENARIOS)
+        ]
         results.append({
             "config": f"AquaGrow {config_name}",
             "zone_C_weight": wc, "zone_B_weight": wb, "zone_A_weight": wa,
-            "mean_satisfaction_pct": round(statistics.mean(satisfactions), 1),
-            "mean_fairness_pct": round(statistics.mean(fairnesses), 1),
-            "mean_zone_A_satisfaction_pct": round(statistics.mean(zone_as), 1),
+            **summarise(rows),
         })
 
     return results
 
 
 if __name__ == "__main__":
-    print(f"Running priority sensitivity at {TEST_TANK_CAPACITY}L tank, {N_SCENARIOS} scenarios per config...")
+    print(f"Rainfall model: {ANNUAL_RAINFALL_MM} mm/yr over {RAIN_DAYS_PER_YEAR:.0f} rainy days (Madurai)")
+    print(f"Running priority sensitivity at {TEST_TANK_CAPACITY}L tank, {N_SCENARIOS} paired scenarios per config...")
     results = run_priority_sensitivity()
 
     with open("priority_sensitivity_results.csv", "w", newline="") as f:

@@ -8,6 +8,11 @@ the final report.
 
 Tests tank capacities from 10L to 150L in fine steps, running 40
 independent 30-day scenarios at each capacity for all three strategies.
+Every strategy is run on the same 40 weather streams at a given capacity,
+so the comparison is paired.
+
+Rainfall comes from rainfall.py, calibrated to Madurai district: 925.5 mm a
+year over 74 rainy days.
 """
 
 import random
@@ -16,15 +21,14 @@ import csv
 from typing import List
 
 from allocation_algorithm import (
-    Zone, baseline_allocate, fair_share_allocate, smart_allocate, evaluate
+    MOISTURE_GAIN_PER_LITRE, Zone, baseline_allocate, fair_share_allocate,
+    smart_allocate, evaluate
 )
+from rainfall import generate_rainfall_litres, ANNUAL_RAINFALL_MM, RAIN_DAYS_PER_YEAR
 
 SIMULATION_DAYS = 30
 N_SCENARIOS = 40
 TANK_CAPACITIES = [10, 20, 30, 40, 50, 60, 75, 100, 125, 150]
-
-CATCHMENT_AREA_M2 = 12.0
-RUNOFF_COEFFICIENT = 0.80
 
 
 def fresh_zones() -> List[Zone]:
@@ -38,20 +42,12 @@ def fresh_zones() -> List[Zone]:
     ]
 
 
-def generate_rainfall_litres(rng: random.Random):
-    rains_today = rng.random() < 0.35
-    if not rains_today:
-        return 0.0
-    rainfall_depth_mm = rng.uniform(5, 40)
-    return round(rainfall_depth_mm * CATCHMENT_AREA_M2 * RUNOFF_COEFFICIENT, 1)
-
-
 def dry_out_zones(zones, evaporation_rate=4.0):
     for z in zones:
         z.soil_moisture_pct = max(5.0, z.soil_moisture_pct - evaporation_rate)
 
 
-def apply_irrigation(zones, decisions, moisture_gain_per_litre=0.8):
+def apply_irrigation(zones, decisions, moisture_gain_per_litre=MOISTURE_GAIN_PER_LITRE):
     decision_map = {d.zone: d.litres_allocated for d in decisions}
     for z in zones:
         litres = decision_map.get(z.name, 0.0)
@@ -110,6 +106,7 @@ def run_scarcity_curve():
 
 
 if __name__ == "__main__":
+    print(f"Rainfall model: {ANNUAL_RAINFALL_MM} mm/yr over {RAIN_DAYS_PER_YEAR:.0f} rainy days (Madurai)")
     print(f"Running scarcity curve: {len(TANK_CAPACITIES)} tank capacities x 3 strategies x {N_SCENARIOS} scenarios...")
     results = run_scarcity_curve()
 
