@@ -1,0 +1,49 @@
+forecast,season,n_scenarios,reserve_fraction,mean_satisfaction_pct,std_satisfaction_pct,mean_diff_vs_no_reserve_pct,t_stat_vs_no_reserve
+zero-skill,dry (Jan-May),17,0.0,11.6,8.5,0.0,0.0
+zero-skill,dry (Jan-May),17,0.1,11.5,8.4,-0.11,-1.42
+zero-skill,dry (Jan-May),17,0.2,11.3,8.2,-0.29,-1.36
+zero-skill,dry (Jan-May),17,0.3,11.1,7.9,-0.52,-1.37
+zero-skill,dry (Jan-May),17,0.4,10.8,7.7,-0.75,-1.43
+zero-skill,dry (Jan-May),17,0.5,10.6,7.5,-0.98,-1.46
+zero-skill,southwest monsoon (Jun-Sep),13,0.0,23.5,17.2,0.0,0.0
+zero-skill,southwest monsoon (Jun-Sep),13,0.1,23.1,16.8,-0.34,-2.08
+zero-skill,southwest monsoon (Jun-Sep),13,0.2,22.7,16.3,-0.79,-2.21
+zero-skill,southwest monsoon (Jun-Sep),13,0.3,21.9,15.5,-1.52,-2.32
+zero-skill,southwest monsoon (Jun-Sep),13,0.4,20.9,14.2,-2.57,-2.53
+zero-skill,southwest monsoon (Jun-Sep),13,0.5,19.3,12.1,-4.15,-2.61
+zero-skill,northeast monsoon (Oct-Dec),10,0.0,32.2,25.0,0.0,0.0
+zero-skill,northeast monsoon (Oct-Dec),10,0.1,31.7,24.6,-0.44,-1.48
+zero-skill,northeast monsoon (Oct-Dec),10,0.2,31.1,24.1,-1.07,-1.63
+zero-skill,northeast monsoon (Oct-Dec),10,0.3,30.4,23.6,-1.82,-1.66
+zero-skill,northeast monsoon (Oct-Dec),10,0.4,28.9,22.9,-3.26,-1.78
+zero-skill,northeast monsoon (Oct-Dec),10,0.5,27.5,22.0,-4.72,-2.05
+zero-skill,all,40,0.0,20.6,18.4,0.0,0.0
+zero-skill,all,40,0.1,20.3,18.1,-0.27,-2.77
+zero-skill,all,40,0.2,19.9,17.6,-0.65,-2.95
+zero-skill,all,40,0.3,19.4,17.1,-1.17,-3.06
+zero-skill,all,40,0.4,18.6,16.2,-1.97,-3.22
+zero-skill,all,40,0.5,17.6,15.1,-2.94,-3.49
+season+persistence,dry (Jan-May),17,0.0,11.6,8.5,0.0,0.0
+season+persistence,dry (Jan-May),17,0.1,11.4,8.3,-0.22,-1.85
+season+persistence,dry (Jan-May),17,0.2,11.0,8.0,-0.53,-1.96
+season+persistence,dry (Jan-May),17,0.3,10.7,7.6,-0.92,-2.1
+season+persistence,dry (Jan-May),17,0.4,10.1,6.9,-1.52,-2.22
+season+persistence,dry (Jan-May),17,0.5,9.5,6.4,-2.06,-2.23
+season+persistence,southwest monsoon (Jun-Sep),13,0.0,23.5,17.2,0.0,0.0
+season+persistence,southwest monsoon (Jun-Sep),13,0.1,22.6,16.4,-0.89,-2.27
+season+persistence,southwest monsoon (Jun-Sep),13,0.2,21.0,14.8,-2.41,-2.42
+season+persistence,southwest monsoon (Jun-Sep),13,0.3,18.6,11.4,-4.84,-2.31
+season+persistence,southwest monsoon (Jun-Sep),13,0.4,16.6,9.6,-6.85,-2.32
+season+persistence,southwest monsoon (Jun-Sep),13,0.5,15.0,8.7,-8.42,-2.44
+season+persistence,northeast monsoon (Oct-Dec),10,0.0,32.2,25.0,0.0,0.0
+season+persistence,northeast monsoon (Oct-Dec),10,0.1,31.0,23.9,-1.19,-1.81
+season+persistence,northeast monsoon (Oct-Dec),10,0.2,29.6,22.9,-2.6,-1.71
+season+persistence,northeast monsoon (Oct-Dec),10,0.3,27.8,21.7,-4.38,-1.82
+season+persistence,northeast monsoon (Oct-Dec),10,0.4,24.2,19.1,-8.03,-2.03
+season+persistence,northeast monsoon (Oct-Dec),10,0.5,21.3,16.5,-10.87,-2.31
+season+persistence,all,40,0.0,20.6,18.4,0.0,0.0
+season+persistence,all,40,0.1,19.9,17.6,-0.68,-3.14
+season+persistence,all,40,0.2,18.9,16.5,-1.66,-3.2
+season+persistence,all,40,0.3,17.5,14.9,-3.06,-3.24
+season+persistence,all,40,0.4,15.7,12.8,-4.88,-3.39
+season+persistence,all,40,0.5,14.3,11.2,-6.33,-3.66

@@ -1,53 +1,43 @@
 """
-AquaGrow — Experiment 2: Priority Sensitivity
-================================================
+AquaGrow, Experiment 2: Priority Sensitivity
+=============================================
 
-Question: Does AquaGrow's priority-weighting actually help Zone A (the
-highest-priority zone) when the weight gap between zones is made much
-larger? V3 found no benefit with mild weights (0.8/1.0/1.5) — this tests
-whether a stronger, deliberately more aggressive weight spread changes
-that finding, run at a fixed moderate-scarcity tank capacity where
-allocation strategy has room to matter (per the scarcity curve).
+Question: does AquaGrow's priority weighting actually help Zone A (the
+highest-priority zone) when the weight gap between zones is made much larger?
 
-IMPORTANT: we are NOT tuning weights until AquaGrow "wins" — we're testing
-a pre-defined range of weight configurations and reporting what happens
-at each, including if none of them show a benefit.
+IMPORTANT: the weight configurations are fixed before the experiment runs, not
+tuned until AquaGrow "wins". Every configuration is reported, including the ones
+that show no benefit.
 
-Seeding: every arm (fair-share and all four AquaGrow configurations) runs on
-the same 40 weather streams, so the comparison is paired. The previous version
-gave fair-share seeds 2000+i and AquaGrow seeds 3000+i, which made the
-fair-share comparison unpaired.
+The rain reserve is switched off here. It is a separate mechanism from the
+weighting, it costs water (Experiment 3), and leaving it on would depress every
+AquaGrow arm and blur the comparison this experiment is about. Experiment 3 is
+where the reserve is tested.
 
-Rainfall comes from rainfall.py, calibrated to Madurai district.
+Every arm runs on the same 40 weather streams, so the comparison is paired, and
+scenario start days are spread across the year.
 """
 
-import random
-import statistics
 import csv
-from typing import List
 
-from allocation_algorithm import (
-    MOISTURE_GAIN_PER_LITRE, Zone, fair_share_allocate, smart_allocate, evaluate
+from allocation_algorithm import Zone
+from simulation import (
+    N_SCENARIOS, SEED_BASE, run_scenario, start_days, summarise, paired_stats,
+    weather_series
 )
-from rainfall import generate_rainfall_litres, ANNUAL_RAINFALL_MM, RAIN_DAYS_PER_YEAR
 
-SIMULATION_DAYS = 30
-N_SCENARIOS = 40
-TEST_TANK_CAPACITY = 40  # moderate scarcity — steep part of the scarcity curve
-SEED_BASE = 2000         # shared by every arm, so all comparisons are paired
+TEST_TANK_CAPACITY = 40  # moderate scarcity, the steep part of the scarcity curve
 
-# Pre-defined weight configurations (Zone A, Zone B, Zone C) — decided BEFORE
-# running the experiment, not tuned afterward to force a particular result.
 WEIGHT_CONFIGS = {
-    "P1 (0.8/1.0/1.5)":            (0.8, 1.0, 1.5),
-    "P2 (0.5/1.0/2.0)":            (0.5, 1.0, 2.0),
-    "P3 (0.5/1.0/3.0)":            (0.5, 1.0, 3.0),
-    "P4 (0.2/1.0/4.0)":            (0.2, 1.0, 4.0),
+    "P1 (0.8/1.0/1.5)": (0.8, 1.0, 1.5),
+    "P2 (0.5/1.0/2.0)": (0.5, 1.0, 2.0),
+    "P3 (0.5/1.0/3.0)": (0.5, 1.0, 3.0),
+    "P4 (0.2/1.0/4.0)": (0.2, 1.0, 4.0),
 }
 
 
-def make_zones(weight_c, weight_b, weight_a) -> List[Zone]:
-    return [
+def make_zones(weight_c, weight_b, weight_a):
+    return lambda: [
         Zone(name="Zone A", crop="Tomatoes", soil_moisture_pct=45, target_moisture_pct=60,
              priority_weight=weight_a, max_capacity_litres=60),
         Zone(name="Zone B", crop="Herbs", soil_moisture_pct=50, target_moisture_pct=55,
@@ -57,112 +47,63 @@ def make_zones(weight_c, weight_b, weight_a) -> List[Zone]:
     ]
 
 
-def dry_out_zones(zones, evaporation_rate=4.0):
-    for z in zones:
-        z.soil_moisture_pct = max(5.0, z.soil_moisture_pct - evaporation_rate)
-
-
-def apply_irrigation(zones, decisions, moisture_gain_per_litre=MOISTURE_GAIN_PER_LITRE):
-    decision_map = {d.zone: d.litres_allocated for d in decisions}
-    for z in zones:
-        litres = decision_map.get(z.name, 0.0)
-        z.soil_moisture_pct = min(100.0, z.soil_moisture_pct + litres * moisture_gain_per_litre)
-
-
-def run_one_scenario(zones_factory, is_aquagrow, seed):
-    rng = random.Random(seed)
-    tank = TEST_TANK_CAPACITY
-    zones = zones_factory()
-
-    per_zone_required = {z.name: 0.0 for z in zones}
-    per_zone_allocated = {z.name: 0.0 for z in zones}
-    day_metrics = []
-
-    for day in range(1, SIMULATION_DAYS + 1):
-        harvestable = generate_rainfall_litres(rng)
-        rain_signal_next_day = rng.random() < 0.35
-        tank = min(TEST_TANK_CAPACITY, tank + harvestable)
-        dry_out_zones(zones)
-
-        if is_aquagrow:
-            decisions = smart_allocate(zones, tank_litres=tank, rain_signal_expected=rain_signal_next_day)
-        else:
-            decisions = fair_share_allocate(zones, tank_litres=tank)
-
-        used = sum(d.litres_allocated for d in decisions)
-        tank -= used
-        apply_irrigation(zones, decisions)
-
-        for d in decisions:
-            per_zone_required[d.zone] += d.required_litres
-            per_zone_allocated[d.zone] += d.litres_allocated
-
-        day_metrics.append(evaluate(decisions, zones))
-
-    avg_satisfaction = sum(m["demand_satisfaction_pct"] for m in day_metrics) / len(day_metrics)
-    avg_fairness = sum(m["fairness_min_zone_satisfaction_pct"] for m in day_metrics) / len(day_metrics)
-    zone_a_sat = min(100.0, per_zone_allocated["Zone A"] / per_zone_required["Zone A"] * 100) \
-        if per_zone_required["Zone A"] > 0.01 else 100.0
-
-    return avg_satisfaction, avg_fairness, zone_a_sat
-
-
-def summarise(rows):
-    satisfactions = [r[0] for r in rows]
-    fairnesses = [r[1] for r in rows]
-    zone_as = [r[2] for r in rows]
-    return {
-        "mean_satisfaction_pct": round(statistics.mean(satisfactions), 1),
-        "std_satisfaction_pct": round(statistics.stdev(satisfactions), 1),
-        "mean_fairness_pct": round(statistics.mean(fairnesses), 1),
-        "std_fairness_pct": round(statistics.stdev(fairnesses), 1),
-        "mean_zone_A_satisfaction_pct": round(statistics.mean(zone_as), 1),
-        "std_zone_A_satisfaction_pct": round(statistics.stdev(zone_as), 1),
-    }
-
-
 def run_priority_sensitivity():
-    results = []
+    starts = start_days()
+    series_all = [weather_series(SEED_BASE + i, starts[i]) for i in range(N_SCENARIOS)]
 
-    # Fair-share baseline (weight-independent, run once for comparison)
-    fs_rows = [
-        run_one_scenario(lambda: make_zones(0.8, 1.0, 1.5), is_aquagrow=False, seed=SEED_BASE + i)
-        for i in range(N_SCENARIOS)
-    ]
-    results.append({
-        "config": "Fair-share (no priority)",
-        "zone_C_weight": "—", "zone_B_weight": "—", "zone_A_weight": "—",
-        **summarise(fs_rows),
-    })
+    arms = [("Fair-share (no priority)", "Fair-share", make_zones(0.8, 1.0, 1.5))]
+    for name, (wc, wb, wa) in WEIGHT_CONFIGS.items():
+        arms.append((f"AquaGrow {name}", "AquaGrow", make_zones(wc, wb, wa)))
 
-    # AquaGrow across each weight configuration, on the same weather streams
-    for config_name, (wc, wb, wa) in WEIGHT_CONFIGS.items():
-        rows = [
-            run_one_scenario(lambda: make_zones(wc, wb, wa), is_aquagrow=True, seed=SEED_BASE + i)
-            for i in range(N_SCENARIOS)
+    collected = {}
+    for label, strategy, zones_factory in arms:
+        collected[label] = [
+            run_scenario(series, strategy, TEST_TANK_CAPACITY,
+                         zones_factory=zones_factory)
+            for series in series_all
         ]
-        results.append({
-            "config": f"AquaGrow {config_name}",
-            "zone_C_weight": wc, "zone_B_weight": wb, "zone_A_weight": wa,
-            **summarise(rows),
-        })
 
+    reference = collected["Fair-share (no priority)"]
+    results = []
+    for label, _, _ in arms:
+        runs = collected[label]
+        satisfaction = summarise([r["satisfaction"] for r in runs])
+        fairness = summarise([r["fairness"] for r in runs])
+        zone_a = summarise([r["zone_a"] for r in runs])
+        zone_a_paired = paired_stats([r["zone_a"] - b["zone_a"]
+                                      for r, b in zip(runs, reference)])
+        weights = label.split("(")[-1].rstrip(")").replace("/", " / ") \
+            if "(" in label else ", "
+        results.append({
+            "config": label,
+            "weights_C_B_A": weights,
+            "mean_satisfaction_pct": satisfaction["mean"],
+            "std_satisfaction_pct": satisfaction["std"],
+            "mean_fairness_pct": fairness["mean"],
+            "std_fairness_pct": fairness["std"],
+            "mean_zone_A_satisfaction_pct": zone_a["mean"],
+            "std_zone_A_satisfaction_pct": zone_a["std"],
+            "zone_A_diff_vs_fair_share_pct": zone_a_paired["mean_diff"],
+            "zone_A_t_stat": zone_a_paired["t"],
+        })
     return results
 
 
 if __name__ == "__main__":
-    print(f"Rainfall model: {ANNUAL_RAINFALL_MM} mm/yr over {RAIN_DAYS_PER_YEAR:.0f} rainy days (Madurai)")
-    print(f"Running priority sensitivity at {TEST_TANK_CAPACITY}L tank, {N_SCENARIOS} paired scenarios per config...")
+    print(f"Running priority sensitivity at {TEST_TANK_CAPACITY}L tank, "
+          f"{N_SCENARIOS} paired scenarios per configuration, reserve off...")
     results = run_priority_sensitivity()
 
     with open("priority_sensitivity_results.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=results[0].keys())
+        writer = csv.DictWriter(f, fieldnames=list(results[0].keys()))
         writer.writeheader()
         writer.writerows(results)
 
-    print(f"\n{'Config':<30} {'Weights (C/B/A)':<18} {'Satisfaction%':>14} {'Fairness%':>11} {'Zone A Sat%':>13}")
-    print("-" * 90)
+    print(f"\n{'Configuration':<30} {'Weights (C/B/A)':<16} {'Sat. %':>8} "
+          f"{'Fair. %':>8} {'Zone A %':>9} {'A vs FS':>9} {'t':>7}")
+    print("-" * 95)
     for r in results:
-        weights = f"{r['zone_C_weight']}/{r['zone_B_weight']}/{r['zone_A_weight']}"
-        print(f"{r['config']:<30} {weights:<18} {r['mean_satisfaction_pct']:>14} "
-              f"{r['mean_fairness_pct']:>11} {r['mean_zone_A_satisfaction_pct']:>13}")
+        print(f"{r['config']:<30} {r['weights_C_B_A']:<16} "
+              f"{r['mean_satisfaction_pct']:>8} {r['mean_fairness_pct']:>8} "
+              f"{r['mean_zone_A_satisfaction_pct']:>9} "
+              f"{r['zone_A_diff_vs_fair_share_pct']:>9} {r['zone_A_t_stat']:>7}")

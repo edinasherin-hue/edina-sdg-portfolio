@@ -1,0 +1,13 @@
+climate,forecast,n_days,rain_day_rate_pct,forecast_accuracy_pct,hit_rate_pct,false_alarm_rate_pct,brier_score,brier_climatology,brier_skill_score,reserve_trigger_days_pct,trigger_days_followed_by_rain_pct
+Madurai (record),zero-skill,1200,18.5,72.6,32.0,18.2,0.2742,0.1402,-0.956,20.8,28.5
+Madurai (record),season+persistence,1200,18.5,82.4,48.2,9.8,0.1199,0.1402,0.144,16.9,52.7
+Madurai (record),perfect,1200,18.5,100.0,100.0,0.0,0.0,0.1402,1.0,18.5,100.0
+Madurai (record),inverted,1200,18.5,17.6,60.8,92.2,0.6355,0.1402,-3.534,86.4,13.0
+wetter,zero-skill,1200,48.5,64.8,64.9,35.4,0.3525,0.2761,-0.277,49.8,63.3
+wetter,season+persistence,1200,48.5,78.9,78.5,20.7,0.146,0.2761,0.471,48.8,78.1
+wetter,perfect,1200,48.5,100.0,100.0,0.0,0.0,0.2761,1.0,48.5,100.0
+wetter,inverted,1200,48.5,21.1,21.5,79.3,0.5679,0.2761,-1.057,51.2,20.3
+much wetter,zero-skill,1200,62.6,69.2,77.4,44.5,0.3083,0.3658,0.157,65.1,74.4
+much wetter,season+persistence,1200,62.6,80.9,87.6,30.3,0.1343,0.3658,0.633,66.2,82.9
+much wetter,perfect,1200,62.6,100.0,100.0,0.0,0.0,0.3658,1.0,62.6,100.0
+much wetter,inverted,1200,62.6,19.1,12.4,69.7,0.6184,0.3658,-0.691,33.8,22.9
